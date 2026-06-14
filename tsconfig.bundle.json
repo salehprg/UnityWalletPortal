@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": false,
+    "plugins": []
+  },
+  "include": [
+    "portal-bundle/**/*.ts",
+    "portal-bundle/**/*.tsx",
+    "config/**/*.ts",
+    "lib/**/*.ts",
+    "types/**/*.ts",
+    "adapters/**/*.ts",
+    "bridge/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next"]
+}

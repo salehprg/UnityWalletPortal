@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Bundle Test Harness</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #0a0a0a;
+      color: #e4e4e7;
+      margin: 0;
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid #27272a;
+      padding: 16px 24px;
+      background: #111;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a1a1aa;
+    }
+    .status {
+      font-size: 12px;
+      color: #71717a;
+    }
+    .status strong { color: #34d399; }
+    header label.debug-toggle {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #71717a;
+      cursor: pointer;
+      user-select: none;
+    }
+    header label.debug-toggle input { accent-color: #6366f1; }
+    .layout {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      min-height: calc(100vh - 57px);
+    }
+    nav {
+      border-right: 1px solid #27272a;
+      background: #111;
+      padding: 12px 0;
+    }
+    nav button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: #71717a;
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    nav button:hover { color: #d4d4d8; background: #18181b; }
+    nav button.active {
+      color: #a5b4fc;
+      background: rgba(79, 70, 229, 0.15);
+      border-right: 2px solid #6366f1;
+    }
+    main {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #71717a;
+    }
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      resize: vertical;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      background: #18181b;
+      color: #e4e4e7;
+      padding: 12px;
+      font: inherit;
+      font-size: 12px;
+    }
+    textarea:focus { outline: none; border-color: #6366f1; }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .actions button, .quick button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #4f46e5;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .actions button:hover, .quick button:hover { background: #4338ca; }
+    .actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .quick button.secondary {
+      background: #27272a;
+      color: #e4e4e7;
+    }
+    .quick button.secondary:hover { background: #3f3f46; }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quick {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #27272a;
+    }
+    pre {
+      margin: 0;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    pre.error { border-color: #7f1d1d; color: #fca5a5; }
+    pre.result { border-color: #14532d; color: #86efac; }
+    #wallet-portal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Portal Bundle Test</h1>
+    <span class="status" id="status">Waiting for bundle…</span>
+    <label class="debug-toggle">
+      <input type="checkbox" id="debug-toggle" />
+      Bridge debug
+    </label>
+  </header>
+
+  <div id="wallet-portal-root"></div>
+
+  <div class="layout">
+    <nav id="tabs"></nav>
+    <main>
+      <div class="quick">
+        <button type="button" class="secondary" data-chain="2741">Connect Abstract (2741)</button>
+        <button type="button" class="secondary" data-chain="5031">Connect Somnia (5031)</button>
+        <button type="button" class="secondary" id="btn-disconnect-quick">Disconnect</button>
+      </div>
+
+      <div class="panel">
+        <label id="payload-label">payload</label>
+        <textarea id="payload" spellcheck="false"></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btn-run">Run action</button>
+      </div>
+
+      <div class="panel">
+        <label>last result</label>
+        <pre id="result" class="result hidden"></pre>
+      </div>
+
+      <div class="panel">
+        <label>callbacks log</label>
+        <pre id="log">Waiting for bundle…</pre>
+      </div>
+    </main>
+  </div>
+
+  <script src="./portal-bundle.js"></script>
+  <script>
+    const ACTIONS = [
+      { id: 'connect', label: 'Connect', needsPortal: true },
+      { id: 'disconnect', label: 'Disconnect', needsPortal: false },
+      { id: 'signMessage', label: 'Sign Message', needsPortal: true },
+      { id: 'sendTransaction', label: 'Send Tx', needsPortal: true },
+      { id: 'sendRawTransaction', label: 'Send Raw Tx', needsPortal: true },
+      { id: 'readContract', label: 'Read Contract', needsPortal: false },
+      { id: 'switchChain', label: 'Switch Chain', needsPortal: true },
+      { id: 'getWalletInfo', label: 'Wallet Info', needsPortal: false },
+      { id: 'getTokenBalances', label: 'Token Balances', needsPortal: false },
+      { id: 'signTransaction', label: 'Sign Tx (legacy)', needsPortal: true },
+      { id: 'writeContract', label: 'Write Contract (legacy)', needsPortal: true },
+    ];
+
+    const DEFAULTS = {
+      connect: 2741,
+      disconnect: {},
+      signMessage: { message: 'Hello Neuroverse', chainId: 2741 },
+      sendTransaction: {
+        to: '0x0000000000000000000000000000000000000000',
+        value: '1000000000000000',
+        chainId: 2741,
+      },
+      sendRawTransaction: '0x0000000000000000000000000000000000000000000000000000000000000000',
+      readContract: {
+        address: '0x84A71ccD554Cc1b02749b35d22F684CC8ec987e1',
+        abi: [
+          {
+            inputs: [{ name: 'account', type: 'address' }],
+            name: 'balanceOf',
+            outputs: [{ name: '', type: 'uint256' }],
+            stateMutability: 'view',
+            type: 'function',
+          },
+        ],
+        functionName: 'balanceOf',
+        args: ['0x0000000000000000000000000000000000000000'],
+        chainId: 2741,
+      },
+      switchChain: { chainId: 5031 },
+      getWalletInfo: {},
+      getTokenBalances: { chainId: 2741 },
+      signTransaction: {
+        chainId: 2741,
+        txData: {
+          to: '0x0000000000000000000000000000000000000000',
+          value: '1000000000000000',
+        },
+      },
+      writeContract: {
+        chainId: 2741,
+        contractCall: {
+          address: '0x0000000000000000000000000000000000000000',
+          abiJson: JSON.stringify([
+            {
+              inputs: [],
+              name: 'mint',
+              outputs: [],
+              stateMutability: 'nonpayable',
+              type: 'function',
+            },
+          ]),
+          functionName: 'mint',
+          args: [],
+        },
+      },
+    };
+
+    const tabsEl = document.getElementById('tabs');
+    const payloadEl = document.getElementById('payload');
+    const payloadLabelEl = document.getElementById('payload-label');
+    const resultEl = document.getElementById('result');
+    const logEl = document.getElementById('log');
+    const statusEl = document.getElementById('status');
+    const runBtn = document.getElementById('btn-run');
+    const container = document.getElementById('wallet-portal-root');
+
+    let activeAction = 'connect';
+    let running = false;
+
+    function appendLog(label, value) {
+      const line = `[${new Date().toISOString()}] ${label}: ${typeof value === 'string' ? value : JSON.stringify(value, null, 2)}`;
+      logEl.textContent = line + '\n' + logEl.textContent;
+    }
+
+    function showResult(value, isError) {
+      const rejected =
+        value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        value.rejected === true;
+      resultEl.classList.remove('hidden', 'error', 'result');
+      resultEl.classList.add(isError || rejected ? 'error' : 'result');
+      resultEl.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+    }
+
+    function parseWalletChangePayload(raw) {
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return raw;
+      }
+    }
+
+    function updateStatusFromWalletChange(raw) {
+      const payload = parseWalletChangePayload(raw);
+      if (payload && typeof payload === 'object' && payload.address) {
+        statusEl.innerHTML = `Connected: <strong>${payload.address}</strong> · chain ${payload.chainId ?? '?'}`;
+      }
+    }
+
+    function showPortal() {
+      container.style.display = 'block';
+      container.style.pointerEvents = 'all';
+    }
+
+    function hidePortal() {
+      container.style.display = 'none';
+      container.style.pointerEvents = 'none';
+    }
+
+    function setActiveTab(actionId) {
+      activeAction = actionId;
+      document.querySelectorAll('nav button').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.action === actionId);
+      });
+      const def = DEFAULTS[actionId];
+      if (actionId === 'sendRawTransaction') {
+        payloadEl.value = typeof def === 'string' ? def : JSON.stringify(def, null, 2);
+        payloadLabelEl.textContent = 'txHash (string)';
+      } else if (actionId === 'connect') {
+        payloadEl.value = JSON.stringify(def ?? 2741, null, 2);
+        payloadLabelEl.textContent = 'connect · chainId (number | string) or ConnectRequest JSON';
+      } else {
+        payloadEl.value = JSON.stringify(def ?? {}, null, 2);
+        payloadLabelEl.textContent = `${actionId} · payload`;
+      }
+    }
+
+    function parsePayload(actionId) {
+      const raw = payloadEl.value.trim();
+      if (actionId === 'sendRawTransaction') {
+        if (raw.startsWith('"') || raw.startsWith('{')) {
+          try {
+            const parsed = JSON.parse(raw);
+            return typeof parsed === 'string' ? parsed : parsed.txHash;
+          } catch {
+            throw new Error('Invalid JSON for sendRawTransaction');
+          }
+        }
+        return raw;
+      }
+      try {
+        return JSON.parse(raw || '{}');
+      } catch {
+        throw new Error('Invalid JSON payload');
+      }
+    }
+
+    async function runAction(actionId) {
+      if (!window.WalletPortal) {
+        showResult('window.WalletPortal is not defined', true);
+        return;
+      }
+
+      const meta = ACTIONS.find((a) => a.id === actionId);
+      if (meta?.needsPortal) showPortal();
+
+      running = true;
+      runBtn.disabled = false;
+      resultEl.classList.add('hidden');
+
+      try {
+        const parsed = parsePayload(actionId);
+        let result;
+
+        switch (actionId) {
+          case 'connect':
+            result = await window.WalletPortal.connect(parsed);
+            break;
+          case 'disconnect':
+            result = await window.WalletPortal.disconnect();
+            break;
+          case 'signMessage':
+            result = await window.WalletPortal.signMessage(parsed);
+            break;
+          case 'sendTransaction':
+            result = await window.WalletPortal.sendTransaction(parsed);
+            break;
+          case 'sendRawTransaction':
+            result = await window.WalletPortal.sendRawTransaction(parsed);
+            break;
+          case 'readContract':
+            result = await window.WalletPortal.readContract(parsed);
+            break;
+          case 'switchChain':
+            result = await window.WalletPortal.switchChain(parsed);
+            break;
+          case 'getWalletInfo':
+            result = await window.WalletPortal.getWalletInfo();
+            break;
+          case 'getTokenBalances':
+            result = await window.WalletPortal.getTokenBalances(parsed);
+            break;
+          case 'signTransaction': {
+            const chainId = parsed.chainId ?? 2741;
+            const txData = parsed.txData ?? parsed;
+            result = await window.WalletPortal.signTransaction(
+              String(chainId),
+              JSON.stringify(txData),
+            );
+            break;
+          }
+          case 'writeContract': {
+            const chainId = parsed.chainId ?? 2741;
+            const contractCall = parsed.contractCall ?? parsed;
+            result = await window.WalletPortal.writeContract(
+              String(chainId),
+              JSON.stringify(contractCall),
+            );
+            break;
+          }
+          default:
+            throw new Error(`Unknown action: ${actionId}`);
+        }
+
+        showResult(result, false);
+        appendLog(`${actionId} result`, result);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showResult(msg, true);
+        appendLog(`${actionId} error`, msg);
+      } finally {
+        running = false;
+        runBtn.disabled = false;
+      }
+    }
+
+    function initPortal() {
+      if (!window.WalletPortal) {
+        statusEl.textContent = 'Bundle failed to load';
+        appendLog('error', 'window.WalletPortal is not defined');
+        return;
+      }
+
+      window.WalletPortal.mount(container);
+
+      window.WalletPortal.onConnected = function(address) {
+        hidePortal();
+        statusEl.innerHTML = `Connected: <strong>${address}</strong>`;
+        appendLog('onConnected', address);
+      };
+
+      window.WalletPortal.onSigned = function(txHash) {
+        hidePortal();
+        appendLog('onSigned', txHash);
+      };
+
+      window.WalletPortal.onDisconnected = function() {
+        statusEl.textContent = 'Disconnected';
+        appendLog('onDisconnected', '');
+      };
+
+      window.WalletPortal.onError = function(errorMsg) {
+        hidePortal();
+        appendLog('onError', errorMsg);
+      };
+
+      window.WalletPortal.onAccountChanged = function(payload) {
+        updateStatusFromWalletChange(payload);
+        appendLog('onAccountChanged', parseWalletChangePayload(payload));
+      };
+
+      window.WalletPortal.onChainChanged = function(payload) {
+        updateStatusFromWalletChange(payload);
+        appendLog('onChainChanged', parseWalletChangePayload(payload));
+      };
+
+      const debugToggle = document.getElementById('debug-toggle');
+      debugToggle.checked = Boolean(window.WalletPortal.debug);
+      debugToggle.addEventListener('change', () => {
+        window.WalletPortal.debug = debugToggle.checked;
+        appendLog('debug', debugToggle.checked);
+      });
+
+      statusEl.textContent = 'WalletPortal ready';
+      appendLog('ready', 'WalletPortal mounted');
+    }
+
+    ACTIONS.forEach((action) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.action = action.id;
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => setActiveTab(action.id));
+      tabsEl.appendChild(btn);
+    });
+
+    runBtn.addEventListener('click', () => runAction(activeAction));
+
+    document.querySelectorAll('.quick button[data-chain]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const chainId = Number(btn.dataset.chain);
+        setActiveTab('connect');
+        payloadEl.value = JSON.stringify(chainId, null, 2);
+        if (!window.WalletPortal) {
+          showResult('window.WalletPortal is not defined', true);
+          return;
+        }
+        showPortal();
+        try {
+          const result = await window.WalletPortal.connect(chainId);
+          showResult(result, false);
+          appendLog('connect result', result);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          showResult(msg, true);
+          appendLog('connect error', msg);
+        }
+      });
+    });
+
+    document.getElementById('btn-disconnect-quick').addEventListener('click', async () => {
+      setActiveTab('disconnect');
+      await runAction('disconnect');
+    });
+
+    setActiveTab('connect');
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initPortal);
+    } else {
+      initPortal();
+    }
+  </script>
+</body>
+</html>
