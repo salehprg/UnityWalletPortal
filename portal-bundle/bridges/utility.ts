@@ -18,6 +18,7 @@ import { normalizeError } from "@/lib/errors";
 import type {
   GetTokenBalancesRequest,
   GetTokenBalancesResponse,
+  TransactionResponse,
 } from "@/types/wallet";
 
 export const CONNECT_TIMEOUT_MS = 0.5 * 60 * 1000;
@@ -59,6 +60,11 @@ export function emitAccountChanged(payload: WalletChangePayload): void {
 export function emitChainChanged(payload: WalletChangePayload): void {
   logBridgeEvent("onChainChanged", payload);
   window.WalletPortal.onChainChanged?.(JSON.stringify(payload));
+}
+
+export function emitSendTransactionResult(payload: TransactionResponse): void {
+  logBridgeEvent("onSendTransactionResult", payload);
+  window.WalletPortal.onSendTransactionResult?.(JSON.stringify(payload));
 }
 const ERC20_BALANCE_ABI = [
   {

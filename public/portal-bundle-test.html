@@ -485,6 +485,10 @@
         appendLog('onChainChanged', parseWalletChangePayload(payload));
       };
 
+      window.WalletPortal.onSendTransactionResult = function(payload) {
+        appendLog('onSendTransactionResult', JSON.parse(payload));
+      };
+
       const debugToggle = document.getElementById('debug-toggle');
       debugToggle.checked = Boolean(window.WalletPortal.debug);
       debugToggle.addEventListener('change', () => {

@@ -1,4 +1,5 @@
 import { getErrorMessage } from "@/portal-bundle/bridges/bridgeHandler";
+import { emitSendTransactionResult } from "@/portal-bundle/bridges/utility";
 import { getBridgeNamespace, parseChainId } from "@/portal-bundle/chainRouting";
 import { mountWalletPortalApp } from "@/portal-bundle/WalletPortalApp";
 import { getAccount } from "@wagmi/core";
@@ -240,6 +241,7 @@ export const walletPortalApi: WalletPortalAPI = {
   onError: null,
   onAccountChanged: null,
   onChainChanged: null,
+  onSendTransactionResult: null,
 
   mount(containerElement: HTMLElement) {
     this._containerEl = containerElement;
@@ -340,13 +342,17 @@ export const walletPortalApi: WalletPortalAPI = {
       return result as TransactionResponse;
     } catch (error) {
       const message = getErrorMessage(error, "Send transaction failed.");
-      this.onError?.(message);
-      return {
+      const result: TransactionResponse = {
         hash: "",
         chainId: request.chainId ?? 0,
         rejected: true,
         error: message,
       };
+      console.log("emitSendTransactionResult ")
+      emitSendTransactionResult(result);
+      console.log(`emit error ${message}`)
+      this.onError?.(message);
+      return result;
     }
   },
 

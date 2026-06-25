@@ -261,13 +261,17 @@ export function useReownBridge(): void {
                     chainId: txData.chainId,
                 });
 
+                const response: TransactionResponse = {
+                    hash,
+                    chainId: txData.chainId ?? chainId ?? 0,
+                };
                 resolveSuccess(
                     detail,
-                    {
-                        hash,
-                        chainId: txData.chainId ?? chainId ?? 0,
-                    } satisfies TransactionResponse,
-                    { type: "signed", value: hash },
+                    response,
+                    [
+                        { type: "signed", value: hash },
+                        { type: "sendTransactionResult", value: response },
+                    ],
                 );
             } catch (error) {
                 resolveWithError(
@@ -278,6 +282,7 @@ export function useReownBridge(): void {
                         chainId: txData?.chainId ?? chainId ?? 0,
                     },
                     "Send transaction failed.",
+                    { type: "sendTransactionResult" },
                 );
             }
         };
@@ -376,13 +381,17 @@ export function useReownBridge(): void {
                     chainId: request.chainId,
                 });
 
+                const response: TransactionResponse = {
+                    hash,
+                    chainId: request.chainId ?? chainId ?? 0,
+                };
                 resolveSuccess(
                     detail,
-                    {
-                        hash,
-                        chainId: request.chainId ?? chainId ?? 0,
-                    } satisfies TransactionResponse,
-                    { type: "signed", value: hash },
+                    response,
+                    [
+                        { type: "signed", value: hash },
+                        { type: "sendTransactionResult", value: response },
+                    ],
                 );
             } catch (error) {
                 resolveWithError(
@@ -393,6 +402,7 @@ export function useReownBridge(): void {
                         chainId: request?.chainId ?? chainId ?? 0,
                     },
                     "Send transaction failed.",
+                    { type: "sendTransactionResult" },
                 );
             }
         };

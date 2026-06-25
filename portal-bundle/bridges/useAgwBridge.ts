@@ -280,7 +280,10 @@ export function useAgwBridge(): void {
                 resolveSuccess(
                     detail,
                     response,
-                    { type: "signed", value: hash },
+                    [
+                        { type: "signed", value: hash },
+                        { type: "sendTransactionResult", value: response },
+                    ],
                 );
             } catch (error) {
                 resolveWithError(
@@ -291,6 +294,7 @@ export function useAgwBridge(): void {
                         chainId: request?.chainId ?? chainId ?? 0,
                     },
                     "Send transaction failed.",
+                    { type: "sendTransactionResult" },
                 );
             }
         };
@@ -397,7 +401,10 @@ export function useAgwBridge(): void {
                 resolveSuccess(
                     detail,
                     response,
-                    { type: "signed", value: hash },
+                    [
+                        { type: "signed", value: hash },
+                        { type: "sendTransactionResult", value: response },
+                    ],
                 );
             } catch (error) {
                 resolveWithError(
@@ -408,6 +415,7 @@ export function useAgwBridge(): void {
                         chainId: request?.chainId ?? chainId ?? 0,
                     },
                     "Send transaction failed.",
+                    { type: "sendTransactionResult" },
                 );
             }
         };

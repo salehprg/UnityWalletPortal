@@ -69,6 +69,7 @@ export interface WalletPortalAPI {
   onError: WalletPortalCallback;
   onAccountChanged: WalletPortalCallback;
   onChainChanged: WalletPortalCallback;
+  onSendTransactionResult: WalletPortalCallback;
 }
 
 export interface TxDataPayload {
