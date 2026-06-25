@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { initBundleAppKit } from "@/portal-bundle/config/appkit-bundle";
 import { useReownBridge } from "./bridges/useReownBridge";
+import { signalBridgeReady } from "@/portal-bundle/providerReady";
 
 export function ReownBridgeController() {
   useEffect(() => {
-    initBundleAppKit();
+    signalBridgeReady();
   }, []);
 
   useReownBridge();

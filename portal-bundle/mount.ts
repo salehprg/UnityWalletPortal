@@ -1,10 +1,12 @@
 import { getErrorMessage } from "@/portal-bundle/bridges/bridgeHandler";
 import { emitSendTransactionResult } from "@/portal-bundle/bridges/utility";
 import { getBridgeNamespace, parseChainId } from "@/portal-bundle/chainRouting";
-import { mountWalletPortalApp } from "@/portal-bundle/WalletPortalApp";
-import { getAccount } from "@wagmi/core";
-import { wagmiConfig } from "@/config/wagmi";
-import { reownWagmiConfig } from "@/portal-bundle/config/reown-bundle";
+import {
+  ensureProvidersForChain,
+  getMountedProviderState,
+  mountWalletPortalApp,
+  resetMountedProviders,
+} from "@/portal-bundle/WalletPortalApp";
 import type {
   BridgeAction,
   BridgeEventDetail,
@@ -78,14 +80,9 @@ function getPreferredNamespace(): "agw" | "reown" {
     return activeNamespace;
   }
 
-  const reownAccount = getAccount(reownWagmiConfig);
-  if (reownAccount.status === "connected") {
-    return "reown";
-  }
-
-  const agwAccount = getAccount(wagmiConfig);
-  if (agwAccount.status === "connected") {
-    return "agw";
+  const mounted = getMountedProviderState().namespace;
+  if (mounted) {
+    return mounted;
   }
 
   return "reown";
@@ -256,6 +253,13 @@ export const walletPortalApi: WalletPortalAPI = {
         typeof request === "string" || typeof request === "number"
           ? { chainId: parseChainId(request) }
           : request;
+
+      if (!parsedRequest.chainId) {
+        throw new Error("chainId is required for connect.");
+      }
+
+      await ensureProvidersForChain(parsedRequest.chainId);
+
       const result = await dispatchPortalEvent(
         "connect",
         {
@@ -285,27 +289,23 @@ export const walletPortalApi: WalletPortalAPI = {
 
   async disconnect(): Promise<DisconnectResponse> {
     try {
-      const settled = await Promise.allSettled([
-        dispatchPortalEvent(
-          "disconnect",
-          { payload: {} },
-          { namespaceOverride: "agw" },
-        ),
-        dispatchPortalEvent(
-          "disconnect",
-          { payload: {} },
-          { namespaceOverride: "reown" },
-        ),
-      ]);
+      const mountedNamespace = getMountedProviderState().namespace;
 
-      for (const entry of settled) {
-        if (entry.status === "fulfilled") {
-          activeNamespace = null;
-          return entry.value as DisconnectResponse;
-        }
+      if (!mountedNamespace) {
+        activeNamespace = null;
+        resetMountedProviders();
+        return { isConnected: false };
       }
 
-      throw new Error("Disconnect failed.");
+      const result = await dispatchPortalEvent(
+        "disconnect",
+        { payload: {} },
+        { namespaceOverride: mountedNamespace },
+      );
+
+      activeNamespace = null;
+      resetMountedProviders();
+      return result as DisconnectResponse;
     } catch (error) {
       const message = getErrorMessage(error, "Disconnect failed.");
       this.onError?.(message);
@@ -396,6 +396,7 @@ export const walletPortalApi: WalletPortalAPI = {
   async switchChain(request: SwitchChainRequest): Promise<SwitchChainResponse> {
     try {
       const parsedChainId = parseChainId(request.chainId);
+      await ensureProvidersForChain(parsedChainId);
       const result = await dispatchPortalEvent(
         "switchChain",
         {

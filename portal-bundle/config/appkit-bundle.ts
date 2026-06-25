@@ -1,14 +1,11 @@
 import { createAppKit } from "@reown/appkit/react";
+import type { AppKitNetwork } from "@reown/appkit/networks";
+import { CHAIN_NETWORK_MAP, isSupportedChainId } from "@/config/chains";
 import {
+  ensureReownStack,
+  getReownWagmiAdapter,
   reownProjectId,
-  reownWagmiAdapter,
 } from "@/portal-bundle/config/reown-bundle";
-import { SUPPORTED_NETWORKS } from "@/config/chains";
-import { ABSTRACT_CHAIN_ID } from "@/types/wallet";
-
-const reownNetworks = SUPPORTED_NETWORKS.filter(
-  (network) => network.id !== ABSTRACT_CHAIN_ID,
-);
 
 function resolveAppUrl(): string {
   const configured = import.meta.env.NEXT_PUBLIC_APP_URL;
@@ -24,17 +21,32 @@ function resolveAppUrl(): string {
 }
 
 let modal: ReturnType<typeof createAppKit> | null = null;
+let modalChainId: number | null = null;
 
-export function initBundleAppKit(): ReturnType<typeof createAppKit> {
-  if (modal) {
+function resolveReownNetwork(chainId: number): AppKitNetwork {
+  if (!isSupportedChainId(chainId)) {
+    throw new Error(`Unsupported chainId: ${chainId}`);
+  }
+
+  return CHAIN_NETWORK_MAP[chainId];
+}
+
+export function initBundleAppKit(
+  chainId: number,
+): ReturnType<typeof createAppKit> {
+  ensureReownStack(chainId);
+
+  if (modal && modalChainId === chainId) {
     return modal;
   }
 
   const appUrl = resolveAppUrl();
+  const network = resolveReownNetwork(chainId);
+  const adapter = getReownWagmiAdapter();
 
   modal = createAppKit({
-    adapters: [reownWagmiAdapter],
-    networks: reownNetworks as [typeof reownNetworks[number], ...typeof reownNetworks],
+    adapters: [adapter],
+    networks: [network] as [AppKitNetwork, ...AppKitNetwork[]],
     projectId: reownProjectId,
     metadata: {
       name: "Neuroverse Wallet Portal",
@@ -49,6 +61,7 @@ export function initBundleAppKit(): ReturnType<typeof createAppKit> {
     },
     themeMode: "dark",
   });
+  modalChainId = chainId;
 
   return modal;
 }

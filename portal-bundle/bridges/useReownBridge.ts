@@ -25,7 +25,7 @@ import {
     switchChain as wagmiSwitchChain,
     watchAccount,
 } from "@wagmi/core";
-import { reownWagmiConfig } from "../config/reown-bundle";
+import { getReownWagmiConfig } from "../config/reown-bundle";
 import { Abi, Address, Hex } from "viem";
 
 export function useReownBridge(): void {
@@ -40,7 +40,8 @@ export function useReownBridge(): void {
     const isInitializedRef = useRef(false);
 
     useEffect(() => {
-        const unwatch = watchAccount(reownWagmiConfig, {
+        const config = getReownWagmiConfig();
+        const unwatch = watchAccount(config, {
             onChange(account, prevAccount) {
                 const isNowConnected =
                     account.status === "connected" && Boolean(account.address);
@@ -184,14 +185,14 @@ export function useReownBridge(): void {
                     );
                 }, CONNECT_TIMEOUT_MS);
 
-                const unwatch = watchAccount(reownWagmiConfig, {
+                const unwatch = watchAccount(getReownWagmiConfig(), {
                     async onChange(account) {
                         if (account.status === "connected" && account.address) {
                             try {
                                 let resolvedChainId = account.chainId ?? targetChainId ?? 0;
                                 if (targetChainId && account.chainId !== targetChainId) {
                                     connectedChainIdRef.current = targetChainId;
-                                    await wagmiSwitchChain(reownWagmiConfig, {
+                                    await wagmiSwitchChain(getReownWagmiConfig(), {
                                         chainId: targetChainId,
                                     });
                                     resolvedChainId = targetChainId;
@@ -435,7 +436,7 @@ export function useReownBridge(): void {
             const request = detail.payload;
             try {
                 const selectedChainId = request.chainId ?? chainId;
-                const result = await wagmiReadContract(reownWagmiConfig, {
+                const result = await wagmiReadContract(getReownWagmiConfig(), {
                     address: request.address,
                     abi: request.abi as Abi,
                     functionName: request.functionName,
@@ -488,7 +489,7 @@ export function useReownBridge(): void {
         const onGetWalletInfo = (event: Event) => {
             const detail = getDetail<Record<string, never>>(event);
             try {
-                const account = getAccount(reownWagmiConfig);
+                const account = getAccount(getReownWagmiConfig());
                 resolveSuccess(detail, {
                     address: (account.address ?? "0x") as Address,
                     chainId: account.chainId ?? 0,
@@ -516,7 +517,7 @@ export function useReownBridge(): void {
             const detail = getDetail<GetTokenBalancesRequest>(event);
             try {
                 const response = await buildTokenBalances(
-                    reownWagmiConfig,
+                    getReownWagmiConfig(),
                     detail.payload ?? {},
                     "reown",
                 );

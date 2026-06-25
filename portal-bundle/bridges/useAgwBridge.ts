@@ -16,7 +16,7 @@ import {
     useSwitchChain,
 } from "wagmi";
 import { Abi, type Address, type Hex } from "viem";
-import { wagmiConfig } from "@/config/wagmi";
+import { getAgwWagmiConfig } from "@/portal-bundle/config/agw-bundle";
 import type {
     ConnectRequest,
     ConnectResponse,
@@ -157,7 +157,7 @@ export function useAgwBridge(): void {
                 }): Promise<void> => {
                     let resolvedChainId = account.chainId ?? targetChainId ?? 0;
                     if (targetChainId && account.chainId !== targetChainId) {
-                        await wagmiSwitchChain(wagmiConfig, { chainId: targetChainId });
+                        await wagmiSwitchChain(getAgwWagmiConfig(), { chainId: targetChainId });
                         resolvedChainId = targetChainId;
                     }
 
@@ -174,7 +174,7 @@ export function useAgwBridge(): void {
                     );
                 };
 
-                pending.unwatch = watchAccount(wagmiConfig, {
+                pending.unwatch = watchAccount(getAgwWagmiConfig(), {
                     onChange(account) {
                         if (pending.settled) {
                             return;
@@ -208,7 +208,7 @@ export function useAgwBridge(): void {
 
                 pendingConnectRef.current = pending;
 
-                const currentAccount = getAccount(wagmiConfig);
+                const currentAccount = getAccount(getAgwWagmiConfig());
                 if (
                     currentAccount.status === "connected" &&
                     currentAccount.address &&
@@ -351,7 +351,7 @@ export function useAgwBridge(): void {
             try {
                 const signature = await signMessageAsync({ message: request.message });
                 const resolvedAddress =
-                    connectedAddressRef.current ?? address ?? getAccount(wagmiConfig).address;
+                    connectedAddressRef.current ?? address ?? getAccount(getAgwWagmiConfig()).address;
                 if (!resolvedAddress) {
                     throw new Error("No wallet is connected.");
                 }
@@ -449,7 +449,7 @@ export function useAgwBridge(): void {
 
             try {
                 const selectedChainId = request.chainId ?? chainId;
-                const result = await wagmiReadContract(wagmiConfig, {
+                const result = await wagmiReadContract(getAgwWagmiConfig(), {
                     address: request.address,
                     abi: request.abi as Abi,
                     functionName: request.functionName,
@@ -504,7 +504,7 @@ export function useAgwBridge(): void {
         const onGetWalletInfo = (event: Event) => {
             const detail = getDetail<Record<string, never>>(event);
             try {
-                const account = getAccount(wagmiConfig);
+                const account = getAccount(getAgwWagmiConfig());
                 const resolvedAddress =
                     connectedAddressRef.current ?? address ?? account.address;
                 const resolvedChainId = chainId ?? account.chainId ?? 0;
@@ -537,7 +537,7 @@ export function useAgwBridge(): void {
             const detail = getDetail<GetTokenBalancesRequest>(event);
             try {
                 const response = await buildTokenBalances(
-                    wagmiConfig,
+                    getAgwWagmiConfig(),
                     detail.payload ?? {},
                     "abstract",
                 );
